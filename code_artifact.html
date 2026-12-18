@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>重力測站修正與布蓋重力異常解析</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 設定簡約黑白字型與配色 -->
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
+
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #ffffff;
+      color: #111111;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 等寬數值對齊 */
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 手風琴展開動畫 */
+    details > summary {
+      list-style: none;
+    }
+    details > summary::-webkit-details-marker {
+      display: none;
+    }
+    details[open] .accordion-icon {
+      transform: rotate(45deg);
+    }
+
+    /* 細緻表單焦點狀態 */
+    input:focus, select:focus {
+      outline: none;
+      border-color: #111111;
+      box-shadow: 0 0 0 1px #111111;
+    }
+  </style>
+</head>
+<body class="bg-white text-[#111111] selection:bg-[#111111] selection:text-white">
+
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-[#e5e5e5]">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <a href="#" class="font-semibold tracking-tight text-sm sm:text-base text-[#111111]">
+        GRAVITY ANOMALY
+      </a>
+      <nav class="hidden md:flex items-center space-x-6 text-sm text-[#666666]">
+        <a href="#evidence" class="hover:text-[#111111] transition-colors">題目與線索</a>
+        <a href="#concepts" class="hover:text-[#111111] transition-colors">觀念與推導</a>
+        <a href="#comparison" class="hover:text-[#111111] transition-colors">公式與結果比較</a>
+        <a href="#diagrams" class="hover:text-[#111111] transition-colors">圖解與地質意義</a>
+        <a href="#calculator" class="hover:text-[#111111] transition-colors font-medium text-[#111111]">互動驗算</a>
+      </nav>
+      <!-- 手機版選單按鈕 -->
+      <button id="mobile-menu-btn" aria-label="切換選單" class="md:hidden p-2 text-[#111111] border border-[#e5e5e5] rounded">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="square" stroke-linejoin="miter" stroke-width="1.5" d="M4 7h16M4 12h16M4 17h16"></path>
+        </svg>
+      </button>
+    </div>
+    <!-- 手機版展開選單 -->
+    <div id="mobile-menu" class="hidden md:hidden border-b border-[#e5e5e5] bg-white px-4 py-3 space-y-2 text-sm">
+      <a href="#evidence" class="block py-1.5 text-[#666666] hover:text-[#111111]">題目與線索</a>
+      <a href="#concepts" class="block py-1.5 text-[#666666] hover:text-[#111111]">觀念與推導</a>
+      <a href="#comparison" class="block py-1.5 text-[#666666] hover:text-[#111111]">公式與結果比較</a>
+      <a href="#diagrams" class="block py-1.5 text-[#666666] hover:text-[#111111]">圖解與地質意義</a>
+      <a href="#calculator" class="block py-1.5 font-medium text-[#111111]">互動驗算</a>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-20">
+
+    <!-- 英雄區（Header） -->
+    <section class="border-b border-[#e5e5e5] pb-12 sm:pb-16">
+      <p class="text-xs tracking-widest uppercase text-[#666666] mb-3">
+        GEOPHYSICAL EXPLORATION &bull; GRAVITY REDUCTION
+      </p>
+      <h1 class="text-3xl sm:text-5xl font-bold tracking-tight text-[#111111] leading-tight mb-5">
+        重力測站修正與布蓋重力異常解析
+      </h1>
+      <p class="text-base sm:text-lg text-[#666666] max-w-3xl leading-relaxed">
+        本頁整合陸地與海洋重力測站之標準歸算步驟，從緯度、高程與岩層質量的線索出發，剝除地表環境干擾，比較 GRS 1980 與 IGF 1967 基準差異，並揭示重力負異常背後的物理機制與地質構造意義。
+      </p>
+    </section>
+
+    <!-- 區塊一：測站觀測資料（證物總覽卡片） -->
+    <section id="evidence" class="scroll-mt-24 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between border-b border-[#111111] pb-3 gap-2">
+        <h2 class="text-xl sm:text-2xl font-semibold tracking-tight">01. 測站觀測資料與線索總覽</h2>
+        <span class="text-xs text-[#666666] uppercase tracking-wider">Case Evidence Data</span>
+      </div>
+      <p class="text-sm sm:text-base text-[#666666] leading-relaxed">
+        將重力探勘視為一場嚴謹的推理：我們手上的原始觀測值受到地球自轉、海拔高度與下方岩層質量的層層覆蓋。以下為本案的核心觀測數據（證物）：
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="bg-[#f8f8f8] border border-[#e5e5e5] p-5 rounded-md">
+          <div class="text-xs text-[#666666] mb-1">測站緯度 Latitude (&phi;)</div>
+          <div class="text-2xl font-semibold tabular-nums">48.1195&deg; N</div>
+          <div class="text-xs text-[#666666] mt-2">決定理論重力基準值</div>
+        </div>
+        <div class="bg-[#f8f8f8] border border-[#e5e5e5] p-5 rounded-md">
+          <div class="text-xs text-[#666666] mb-1">測站經度 Longitude (&lambda;)</div>
+          <div class="text-2xl font-semibold tabular-nums">12.1878&deg; E</div>
+          <div class="text-xs text-[#666666] mt-2">定位區域地質構造背景</div>
+        </div>
+        <div class="bg-[#f8f8f8] border border-[#e5e5e5] p-5 rounded-md">
+          <div class="text-xs text-[#666666] mb-1">高程 / 水深 (h / d)</div>
+          <div class="text-2xl font-semibold tabular-nums">487.9 m</div>
+          <div class="text-xs text-[#666666] mt-2">陸地為海拔高程；海洋為海水深度</div>
+        </div>
+        <div class="bg-[#f8f8f8] border border-[#e5e5e5] p-5 rounded-md sm:col-span-2 lg:col-span-1">
+          <div class="text-xs text-[#666666] mb-1">觀測重力 (g<sub>obs</sub>)</div>
+          <div class="text-2xl font-semibold tabular-nums">980,717.39 mGal</div>
+          <div class="text-xs text-[#666666] mt-2">現場重力儀實測讀數</div>
+        </div>
+        <div class="bg-[#f8f8f8] border border-[#e5e5e5] p-5 rounded-md">
+          <div class="text-xs text-[#666666] mb-1">標準地殼岩石密度 (&rho;<sub>r</sub>)</div>
+          <div class="text-2xl font-semibold tabular-nums">2.67 g/cm&sup3;</div>
+          <div class="text-xs text-[#666666] mt-2">平均地殼標準假設密度</div>
+        </div>
+        <div class="bg-[#f8f8f8] border border-[#e5e5e5] p-5 rounded-md">
+          <div class="text-xs text-[#666666] mb-1">海水標準密度 (&rho;<sub>w</sub>)</div>
+          <div class="text-2xl font-semibold tabular-nums">1.03 g/cm&sup3;</div>
+          <div class="text-xs text-[#666666] mt-2">與岩石密度差 &Delta;&rho; = 1.64 g/cm&sup3;</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 區塊二：為什麼要做這些修正？（白話物理機制） -->
+    <section id="concepts" class="scroll-mt-24 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between border-b border-[#111111] pb-3 gap-2">
+        <h2 class="text-xl sm:text-2xl font-semibold tracking-tight">02. 為什麼要做這些修正？</h2>
+        <span class="text-xs text-[#666666] uppercase tracking-wider">Physical Mechanisms</span>
+      </div>
+      <p class="text-sm sm:text-base text-[#666666] leading-relaxed">
+        原始觀測重力無法直接用來判斷地下是否有礦體、盆地或山根。我們必須依序執行三項歸算，把測站「搬回同一個公平的比較基準（大地水準面／海平面）」。
+      </p>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- 理論重力 -->
+        <div class="border border-[#e5e5e5] p-6 rounded-md flex flex-col justify-between bg-white">
+          <div>
+            <div class="text-xs font-mono text-[#666666] mb-2">STEP 01</div>
+            <h3 class="text-lg font-semibold mb-3">理論重力 (g<sub>t</sub> / g<sub>th</sub>)</h3>
+            <p class="text-sm text-[#666666] leading-relaxed">
+              地球並非正球體，且會自轉。赤道因離心力較大、半徑較長而重力較小；兩極重力較大。理論重力公式用來扣除地球形狀與自轉造成的<strong>緯度基準差異</strong>。
+            </p>
+          </div>
+          <div class="mt-5 pt-4 border-t border-[#e5e5e5] text-xs font-mono text-[#111111]">
+            基準：&phi; = 48.1195&deg; N
+          </div>
+        </div>
+
+        <!-- 自由空氣修正 -->
+        <div class="border border-[#e5e5e5] p-6 rounded-md flex flex-col justify-between bg-white">
+          <div>
+            <div class="text-xs font-mono text-[#666666] mb-2">STEP 02</div>
+            <h3 class="text-lg font-semibold mb-3">自由空氣修正 (FAC)</h3>
+            <p class="text-sm text-[#666666] leading-relaxed">
+              根據萬有引力定律，海拔越高、離地心越遠，重力越弱。地表垂直重力梯度約為每升高 1 公尺減少 <strong>0.3086 mGal</strong>。歸算回海平面時，必須將這個距離衰減補回（正值）。海洋測站已在海平面 (h=0)，故修正為 0。
+            </p>
+          </div>
+          <div class="mt-5 pt-4 border-t border-[#e5e5e5] text-xs font-mono text-[#111111]">
+            FAC = +0.3086 &times; h (mGal)
+          </div>
+        </div>
+
+        <!-- 布蓋修正 -->
+        <div class="border border-[#e5e5e5] p-6 rounded-md flex flex-col justify-between bg-white">
+          <div>
+            <div class="text-xs font-mono text-[#666666] mb-2">STEP 03</div>
+            <h3 class="text-lg font-semibold mb-3">布蓋／布格修正 (BC)</h3>
+            <p class="text-sm text-[#666666] leading-relaxed">
+              <strong>陸地</strong>測站與海平面之間多出一層岩板（&rho;=2.67 g/cm&sup3;），會產生額外向下引力，故須<strong>扣除（負值）</strong>。<br><br>
+              <strong>海洋</strong>測站下方是較輕的海水（&rho;=1.03 g/cm&sup3;），比標準地殼少了 &Delta;&rho;=1.64 g/cm&sup3;，造成質量虧損，必須執行「水換岩」補償，故須<strong>加回（正值）</strong>。
+            </p>
+          </div>
+          <div class="mt-5 pt-4 border-t border-[#e5e5e5] text-xs font-mono text-[#111111]">
+            陸：-0.04193&middot;&rho;<sub>r</sub>&middot;h &nbsp;|&nbsp; 海：+0.04193&middot;&Delta;&rho;&middot;d
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 區塊三：陸地 (a) 與海洋 (b) 計算結果比較表 -->
+    <section id="comparison" class="scroll-mt-24 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between border-b border-[#111111] pb-3 gap-4">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-semibold tracking-tight">03. 陸地 (a) 與海洋 (b) 計算結果比較</h2>
+          <p class="text-xs text-[#666666] mt-1">切換不同國際理論重力公式以檢視基準差異</p>
+        </div>
+        <!-- 切換標籤 -->
+        <div class="inline-flex border border-[#111111] rounded overflow-hidden self-start sm:self-auto" role="tablist">
+          <button id="tab-grs80" role="tab" aria-selected="true"
+            class="px-4 py-1.5 text-xs sm:text-sm font-medium bg-[#111111] text-white transition-colors">
+            GRS 1980 現代基準
+          </button>
+          <button id="tab-igf67" role="tab" aria-selected="false"
+            class="px-4 py-1.5 text-xs sm:text-sm font-medium bg-white text-[#111111] hover:bg-[#f8f8f8] transition-colors">
+            IGF 1967 公式
+          </button>
+        </div>
+      </div>
+
+      <!-- 數據對照表 -->
+      <div class="overflow-x-auto border border-[#e5e5e5] rounded-md">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-[#f8f8f8] border-b border-[#e5e5e5] text-xs uppercase tracking-wider text-[#666666]">
+              <th class="py-3.5 px-4 sm:px-6 font-medium">計算項目</th>
+              <th class="py-3.5 px-4 sm:px-6 font-medium text-right">(a) 陸地測站<br><span class="font-normal normal-case">h = 487.9 m</span></th>
+              <th class="py-3.5 px-4 sm:px-6 font-medium text-right">(b) 海洋測站<br><span class="font-normal normal-case">h = 0 m, d = 487.9 m</span></th>
+              <th class="py-3.5 px-4 sm:px-6 font-medium hidden sm:table-cell">單位與說明</th>
+            </tr>
+          </thead>
+          <tbody id="comparison-tbody" class="divide-y divide-[#e5e5e5] text-sm tabular-nums">
+            <tr>
+              <td class="py-3.5 px-4 sm:px-6 font-medium">觀測重力 g<sub>obs</sub></td>
+              <td class="py-3.5 px-4 sm:px-6 text-right">980,717.39</td>
+              <td class="py-3.5 px-4 sm:px-6 text-right">980,717.39</td>
+              <td class="py-3.5 px-4 sm:px-6 text-[#666666] hidden sm:table-cell text-xs">mGal（兩站實測值相同）</td>
+            </tr>
+            <tr>
+              <td class="py-3.5 px-4 sm:px-6 font-medium">理論重力 g<sub>t</sub></td>
+              <td class="py-3.5 px-4 sm:px-6 text-right" id="tbl-gt-land">980,901.78</td>
+              <td class="py-3.5 px-4 sm:px-6 text-right" id="tbl-gt-marine">980,901.78</td>
+              <td class="py-3.5 px-4 sm:px-6 text-[#666666] hidden sm:table-cell text-xs" id="tbl-gt-note">mGal（GRS 1980 基準）</td>
+            </tr>
+            <tr>
+              <td class="py-3.5 px-4 sm:px-6 font-medium">自由空氣修正 FAC</td>
+              <td class="py-3.5 px-4 sm:px-6 text-right">+150.57</td>
+              <td class="py-3.5 px-4 sm:px-6 text-right">0.00</td>
+              <td class="py-3.5 px-4 sm:px-6 text-[#666666] hidden sm:table-cell text-xs">mGal（海面高程為 0）</td>
+            </tr>
+            <tr>
+              <td class="py-3.5 px-4 sm:px-6 font-medium">布蓋修正 BC</td>
+              <td class="py-3.5 px-4 sm:px-6 text-right">&minus;54.62</td>
+              <td class="py-3.5 px-4 sm:px-6 text-right">+33.55</td>
+              <td class="py-3.5 px-4 sm:px-6 text-[#666666] hidden sm:table-cell text-xs">mGal（陸地扣除／海洋水換岩）</td>
+            </tr>
+            <tr class="bg-[#f8f8f8]">
+              <td class="py-3.5 px-4 sm:px-6 font-semibold">自由空氣異常 &Delta;g<sub>FA</sub></td>
+              <td class="py-3.5 px-4 sm:px-6 text-right font-semibold" id="tbl-fa-land">&minus;33.83</td>
+              <td class="py-3.5 px-4 sm:px-6 text-right font-semibold" id="tbl-fa-marine">&minus;184.39</td>
+              <td class="py-3.5 px-4 sm:px-6 text-[#666666] hidden sm:table-cell text-xs">mGal（g<sub>obs</sub> &minus; g<sub>t</sub> + FAC）</td>
+            </tr>
+            <tr class="bg-[#111111] text-white">
+              <td class="py-4 px-4 sm:px-6 font-semibold">布蓋重力異常 &Delta;g<sub>BA</sub></td>
+              <td class="py-4 px-4 sm:px-6 text-right font-bold text-base" id="tbl-ba-land">&minus;88.45</td>
+              <td class="py-4 px-4 sm:px-6 text-right font-bold text-base" id="tbl-ba-marine">&minus;150.84</td>
+              <td class="py-4 px-4 sm:px-6 text-neutral-300 hidden sm:table-cell text-xs">mGal（最終異常結果）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 核心公式與分步推導手風琴 -->
+      <div class="bg-[#f8f8f8] border border-[#e5e5e5] rounded-md divide-y divide-[#e5e5e5]">
+        <div class="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <span class="text-xs font-medium text-[#666666] uppercase tracking-wider">核心公式與分步推導</span>
+          <span class="font-mono text-sm font-medium text-[#111111]">&Delta;g<sub>B</sub> = g<sub>obs</sub> &minus; g<sub>th</sub> + FAC &minus; BC</span>
+        </div>
+
+        <details class="group">
+          <summary class="px-4 sm:px-6 py-3.5 flex items-center justify-between cursor-pointer hover:bg-[#f0f0f0] transition-colors">
+            <span class="text-sm font-medium">展開 (a) 陸地測站完整推導算式（<span class="step-label-std">GRS 1980</span>）</span>
+            <span class="accordion-icon text-lg leading-none transition-transform duration-200">+</span>
+          </summary>
+          <div class="px-4 sm:px-6 pb-5 pt-1 text-sm text-[#333333] space-y-2.5 font-mono leading-relaxed border-t border-[#e5e5e5] bg-white">
+            <p>1. 理論重力差值：g<sub>obs</sub> &minus; g<sub>t</sub> = 980,717.39 &minus; <span class="step-gt">980,901.78</span> = <span class="step-diff">&minus;184.39</span> mGal</p>
+            <p>2. 自由空氣修正：FAC = +0.3086 &times; 487.9 = +150.57 mGal</p>
+            <p>3. 自由空氣異常：&Delta;g<sub>FA</sub> = <span class="step-diff">&minus;184.39</span> + 150.57 = <span class="step-fa-land">&minus;33.83</span> mGal</p>
+            <p>4. 布蓋板狀修正：BC = 0.04193 &times; 2.67 &times; 487.9 = 54.62 mGal（需扣除 &minus;54.62 mGal）</p>
+            <p class="font-semibold text-[#111111]">5. 布蓋重力異常：&Delta;g<sub>B</sub> = <span class="step-fa-land">&minus;33.83</span> &minus; 54.62 = <span class="step-ba-land">&minus;88.45</span> mGal</p>
+          </div>
+        </details>
+
+        <details class="group">
+          <summary class="px-4 sm:px-6 py-3.5 flex items-center justify-between cursor-pointer hover:bg-[#f0f0f0] transition-colors">
+            <span class="text-sm font-medium">展開 (b) 海洋測站完整推導算式（<span class="step-label-std">GRS 1980</span>）</span>
+            <span class="accordion-icon text-lg leading-none transition-transform duration-200">+</span>
+          </summary>
+          <div class="px-4 sm:px-6 pb-5 pt-1 text-sm text-[#333333] space-y-2.5 font-mono leading-relaxed border-t border-[#e5e5e5] bg-white">
+            <p>1. 自由空氣修正：測站位於海平面 (h = 0 m)，故 FAC = 0.00 mGal</p>
+            <p>2. 自由空氣異常：&Delta;g<sub>FA</sub> = 980,717.39 &minus; <span class="step-gt">980,901.78</span> + 0 = <span class="step-fa-marine">&minus;184.39</span> mGal</p>
+            <p>3. 密度差計算：&Delta;&rho; = 2.67 &minus; 1.03 = 1.64 g/cm&sup3;（海水較岩石輕）</p>
+            <p>4. 海洋水換岩補償：BC<sub>marine</sub> = +0.04193 &times; 1.64 &times; 487.9 = +33.55 mGal</p>
+            <p class="font-semibold text-[#111111]">5. 海洋布蓋異常：&Delta;g<sub>B</sub> = <span class="step-fa-marine">&minus;184.39</span> + 33.55 = <span class="step-ba-marine">&minus;150.84</span> mGal</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- 區塊四 & 五：SVG 示意圖與地質意義 -->
+    <section id="diagrams" class="scroll-mt-24 space-y-8">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between border-b border-[#111111] pb-3 gap-2">
+        <h2 class="text-xl sm:text-2xl font-semibold tracking-tight">04. 陸地與海洋修正工程圖解</h2>
+        <span class="text-xs text-[#666666] uppercase tracking-wider">Conceptual Cross-Sections</span>
+      </div>
+
+      <!-- 雙欄 SVG 工程線條圖 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- 左圖：陸地測站 -->
+        <div class="border border-[#e5e5e5] bg-white p-5 rounded-md">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-semibold">(a) 陸地測站修正示意圖</h3>
+            <span class="text-xs font-mono text-[#666666]">h = 487.9 m</span>
+          </div>
+          <svg viewBox="0 0 400 220" class="w-full h-auto" role="img" aria-label="陸地測站自由空氣與布蓋修正示意圖">
+            <defs>
+              <!-- 岩層斜線網底 -->
+              <pattern id="hatch-rock" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+                <line x1="0" y1="0" x2="0" y2="8" stroke="#d4d4d4" stroke-width="1.5" />
+              </pattern>
+            </defs>
+            <!-- 海平面以下基準地殼 -->
+            <rect x="20" y="130" width="360" height="70" fill="#f8f8f8" stroke="#111111" stroke-width="1" />
+            <text x="200" y="168" text-anchor="middle" font-size="11" fill="#666666">標準地殼基準 (&rho; = 2.67 g/cm&sup3;)</text>
+
+            <!-- 海平面以上多出之岩板 -->
+            <rect x="20" y="65" width="360" height="65" fill="url(#hatch-rock)" stroke="#111111" stroke-width="1.2" />
+            <rect x="125" y="84" width="150" height="28" fill="#ffffff" stroke="#e5e5e5" stroke-width="1" rx="2" />
+            <text x="200" y="97" text-anchor="middle" font-size="10" font-weight="600" fill="#111111">多出之岩板 (2.67 g/cm&sup3;)</text>
+            <text x="200" y="109" text-anchor="middle" font-size="9.5" fill="#666666">BC = &minus;54.62 mGal (扣除)</text>
+
+            <!-- 大地水準面虛線 -->
+            <line x1="15" y1="130" x2="385" y2="130" stroke="#111111" stroke-width="1.5" stroke-dasharray="5,4" />
+            <text x="24" y="144" font-size="9.5" fill="#111111" font-family="monospace">SEA LEVEL (h = 0 m)</text>
+
+            <!-- 測站標記 -->
+            <polygon points="200,65 194,54 206,54" fill="#111111" />
+            <circle cx="200" cy="48" r="2.5" fill="#111111" />
+            <text x="200" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="#111111">測站 g_obs (h = 487.9 m)</text>
+
+            <!-- FAC 向下箭頭 -->
+            <line x1="65" y1="65" x2="65" y2="126" stroke="#111111" stroke-width="1.2" />
+            <polygon points="65,130 62,123 68,123" fill="#111111" />
+            <rect x="30" y="88" width="70" height="20" fill="#ffffff" stroke="#111111" stroke-width="0.8" />
+            <text x="65" y="101" text-anchor="middle" font-size="9" font-weight="600" fill="#111111">FAC +150.57</text>
+
+            <!-- 高程標尺 -->
+            <line x1="350" y1="65" x2="350" y2="130" stroke="#666666" stroke-width="1" />
+            <line x1="345" y1="65" x2="355" y2="65" stroke="#666666" stroke-width="1" />
+            <line x1="345" y1="130" x2="355" y2="130" stroke="#666666" stroke-width="1" />
+            <text x="342" y="101" text-anchor="end" font-size="9.5" fill="#666666">487.9 m</text>
+          </svg>
+        </div>
+
+        <!-- 右圖：海洋測站 -->
+        <div class="border border-[#e5e5e5] bg-white p-5 rounded-md">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-semibold">(b) 海洋測站修正示意圖</h3>
+            <span class="text-xs font-mono text-[#666666]">d = 487.9 m</span>
+          </div>
+          <svg viewBox="0 0 400 220" class="w-full h-auto" role="img" aria-label="海洋測站水換岩布蓋修正示意圖">
+            <defs>
+              <!-- 海水橫線網底 -->
+              <pattern id="hatch-water" width="12" height="8" patternUnits="userSpaceOnUse">
+                <line x1="0" y1="4" x2="12" y2="4" stroke="#d4d4d4" stroke-width="1" />
+              </pattern>
+            </defs>
+            <!-- 海底以下基準地殼 -->
+            <rect x="20" y="130" width="360" height="70" fill="#f8f8f8" stroke="#111111" stroke-width="1" />
+            <text x="200" y="168" text-anchor="middle" font-size="11" fill="#666666">海底岩層基準 (&rho; = 2.67 g/cm&sup3;)</text>
+
+            <!-- 海水層 -->
+            <rect x="20" y="65" width="360" height="65" fill="url(#hatch-water)" stroke="#111111" stroke-width="1.2" />
+            <rect x="115" y="81" width="170" height="33" fill="#ffffff" stroke="#111111" stroke-width="0.9" rx="2" />
+            <text x="200" y="95" text-anchor="middle" font-size="10" font-weight="600" fill="#111111">海水層 (1.03 g/cm&sup3;) 水換岩</text>
+            <text x="200" y="108" text-anchor="middle" font-size="9.5" fill="#111111">BC = +33.55 mGal (&Delta;&rho; = 1.64)</text>
+
+            <!-- 海平面實線 -->
+            <line x1="15" y1="65" x2="385" y2="65" stroke="#111111" stroke-width="1.5" />
+            <text x="24" y="57" font-size="9.5" fill="#111111" font-family="monospace">SEA LEVEL (h = 0 m)</text>
+
+            <!-- 測站船隻符號 -->
+            <polygon points="186,65 214,65 219,56 181,56" fill="#111111" />
+            <rect x="196" y="48" width="8" height="8" fill="#111111" />
+            <text x="200" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="#111111">測站 g_obs (FAC = 0 mGal)</text>
+
+            <!-- 水深標尺 -->
+            <line x1="350" y1="65" x2="350" y2="130" stroke="#666666" stroke-width="1" />
+            <line x1="345" y1="65" x2="355" y2="65" stroke="#666666" stroke-width="1" />
+            <line x1="345" y1="130" x2="355" y2="130" stroke="#666666" stroke-width="1" />
+            <text x="342" y="101" text-anchor="end" font-size="9.5" fill="#666666">d = 487.9 m</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 區塊五：物理解釋與地質意義 -->
+      <div class="pt-6 space-y-5">
+        <div class="border-b border-[#e5e5e5] pb-2">
+          <h3 class="text-lg font-semibold tracking-tight">05. 物理解釋與地質意義</h3>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="bg-[#f8f8f8] border border-[#e5e5e5] p-6 rounded-md space-y-3">
+            <div class="text-xs font-mono uppercase tracking-wider text-[#666666]">Physical Meaning</div>
+            <h4 class="text-base font-semibold">負異常代表地下質量虧損</h4>
+            <p class="text-sm text-[#666666] leading-relaxed">
+              重力異常的定義為「修正後實測值減去理論值」。陸地測站算出 <strong>&minus;88.45 mGal</strong>（IGF 1967 為 &minus;87.66 mGal）的顯著負值，明確指示大地水準面以下的物質平均密度<strong>低於標準地殼（2.67 g/cm&sup3;）</strong>，存在區域性的質量虧損。
+            </p>
+          </div>
+          <div class="bg-[#f8f8f8] border border-[#e5e5e5] p-6 rounded-md space-y-3">
+            <div class="text-xs font-mono uppercase tracking-wider text-[#666666]">Geological Context</div>
+            <h4 class="text-base font-semibold">巴伐利亞摩拉斯盆地與阿爾卑斯山根</h4>
+            <p class="text-sm text-[#666666] leading-relaxed">
+              測站座標 <strong>48.1195&deg;N, 12.1878&deg;E</strong> 位於德國南部<strong>巴伐利亞摩拉斯盆地（Bavarian Molasse Basin）</strong>，緊鄰阿爾卑斯山脈北緣。該區同時具備兩大低密度構造特徵：
+            </p>
+            <ul class="text-sm text-[#666666] space-y-1.5 list-disc list-inside pt-1">
+              <li>盆地內堆積厚層較輕的新生代碎屑沉積物。</li>
+              <li>阿爾卑斯造山帶深部具備深入地函的輕質地殼山根（Airy 均衡補償）。</li>
+            </ul>
+            <p class="text-xs text-[#111111] font-medium pt-1">
+              上述雙重效應使該區布蓋異常普遍落於 &minus;80 至 &minus;100 mGal 之間，與本案計算結果高度吻合。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 區塊六：互動式重力驗算工具 -->
+    <section id="calculator" class="scroll-mt-24 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between border-b border-[#111111] pb-3 gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-semibold tracking-tight">06. 互動式重力驗算工具</h2>
+          <p class="text-xs text-[#666666] mt-1">即時調整參數並驗證自由空氣與布蓋重力異常</p>
+        </div>
+        <button id="btn-reset" class="px-3.5 py-1.5 text-xs font-medium border border-[#111111] bg-white text-[#111111] hover:bg-[#111111] hover:text-white transition-colors rounded self-start sm:self-auto">
+          重設預設數據
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- 左側參數輸入面板 -->
+        <div class="lg:col-span-7 bg-[#f8f8f8] border border-[#e5e5e5] p-6 rounded-md space-y-5">
+          <!-- 模式與公式切換 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-[#666666] mb-1.5">測站模式</label>
+              <div class="grid grid-cols-2 border border-[#111111] rounded overflow-hidden">
+                <button type="button" id="calc-mode-land" class="py-2 text-xs font-medium bg-[#111111] text-white transition-colors">
+                  陸地模式 (a)
+                </button>
+                <button type="button" id="calc-mode-marine" class="py-2 text-xs font-medium bg-white text-[#111111] hover:bg-[#f0f0f0] transition-colors">
+                  海洋模式 (b)
+                </button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#666666] mb-1.5">理論重力公式</label>
+              <div class="grid grid-cols-2 border border-[#111111] rounded overflow-hidden">
+                <button type="button" id="calc-std-grs80" class="py-2 text-xs font-medium bg-[#111111] text-white transition-colors">
+                  GRS 1980
+                </button>
+                <button type="button" id="calc-std-igf67" class="py-2 text-xs font-medium bg-white text-[#111111] hover:bg-[#f0f0f0] transition-colors">
+                  IGF 1967
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 數值輸入欄位 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[#e5e5e5]">
+            <div>
+              <label for="inp-lat" class="block text-xs font-medium text-[#111111] mb-1">緯度 &phi; (&deg;N)</label>
+              <input id="inp-lat" type="number" step="0.0001" value="48.1195"
+                class="w-full px-3 py-2 text-sm bg-white border border-[#e5e5e5] rounded tabular-nums">
+            </div>
+            <div>
+              <label for="inp-elev" id="lbl-elev" class="block text-xs font-medium text-[#111111] mb-1">高程 h (m)</label>
+              <input id="inp-elev" type="number" step="0.1" value="487.9"
+                class="w-full px-3 py-2 text-sm bg-white border border-[#e5e5e5] rounded tabular-nums">
+            </div>
+            <div>
+              <label for="inp-gobs" class="block text-xs font-medium text-[#111111] mb-1">觀測重力 g<sub>obs</sub> (mGal)</label>
+              <input id="inp-gobs" type="number" step="0.01" value="980717.39"
+                class="w-full px-3 py-2 text-sm bg-white border border-[#e5e5e5] rounded tabular-nums">
+            </div>
+            <div>
+              <label for="inp-k" class="block text-xs font-medium text-[#111111] mb-1">布蓋常數 2&pi;G</label>
+              <select id="inp-k" class="w-full px-3 py-2 text-sm bg-white border border-[#e5e5e5] rounded tabular-nums">
+                <option value="0.04193" selected>0.04193 (標準)</option>
+                <option value="0.04192">0.04192</option>
+              </select>
+            </div>
+            <div>
+              <label for="inp-rhor" class="block text-xs font-medium text-[#111111] mb-1">岩石密度 &rho;<sub>r</sub> (g/cm&sup3;)</label>
+              <input id="inp-rhor" type="number" step="0.01" value="2.67"
+                class="w-full px-3 py-2 text-sm bg-white border border-[#e5e5e5] rounded tabular-nums">
+            </div>
+            <div>
+              <label for="inp-rhow" class="block text-xs font-medium text-[#111111] mb-1">海水密度 &rho;<sub>w</sub> (g/cm&sup3;)</label>
+              <input id="inp-rhow" type="number" step="0.01" value="1.03"
+                class="w-full px-3 py-2 text-sm bg-white border border-[#e5e5e5] rounded tabular-nums">
+            </div>
+          </div>
+        </div>
+
+        <!-- 右側即時計算結果顯示面板 -->
+        <div class="lg:col-span-5 bg-white border border-[#111111] p-6 rounded-md flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between border-b border-[#e5e5e5] pb-3 mb-4">
+              <span class="text-xs font-semibold uppercase tracking-wider">即時計算結果</span>
+              <span id="out-badge" class="text-[11px] font-mono px-2 py-0.5 bg-[#f8f8f8] border border-[#e5e5e5] rounded">陸地 &bull; GRS 1980</span>
+            </div>
+
+            <div class="space-y-3 text-sm tabular-nums">
+              <div class="flex justify-between items-center py-1">
+                <span class="text-[#666666]">理論重力 g<sub>t</sub></span>
+                <span class="font-medium" id="out-gt">980,901.78 mGal</span>
+              </div>
+              <div class="flex justify-between items-center py-1">
+                <span class="text-[#666666]">自由空氣修正 FAC</span>
+                <span class="font-medium" id="out-fac">+150.57 mGal</span>
+              </div>
+              <div class="flex justify-between items-center py-1">
+                <span class="text-[#666666]">布蓋修正 BC</span>
+                <span class="font-medium" id="out-bc">&minus;54.62 mGal</span>
+              </div>
+              <div class="flex justify-between items-center py-2 border-t border-[#e5e5e5]">
+                <span class="font-medium">自由空氣異常 &Delta;g<sub>FA</sub></span>
+                <span class="font-semibold" id="out-fa">&minus;33.83 mGal</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6 bg-[#111111] text-white p-5 rounded">
+            <div class="text-xs text-neutral-400 mb-1">布蓋重力異常 &Delta;g<sub>BA</sub></div>
+            <div class="text-3xl font-bold tabular-nums tracking-tight" id="out-ba">&minus;88.45 <span class="text-base font-normal text-neutral-300">mGal</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 簡潔頁尾（無參考資料與外部連結） -->
+  <footer class="border-t border-[#e5e5e5] mt-12 py-8 bg-[#f8f8f8]">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#666666]">
+      <span>重力探勘計算與異常解析</span>
+      <span>簡約黑白學術排版 &bull; GitHub Pages Ready</span>
+    </div>
+  </footer>
+
+  <!-- 互動邏輯腳本 -->
+  <script>
+    // 手機版導覽選單切換
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    mobileMenuBtn.addEventListener('click', () => {
+      mobileMenu.classList.toggle('hidden');
+    });
+    mobileMenu.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+    });
+
+    // -----------------------------------------
+    // 區塊三：比較表與分步推導標籤切換
+    // -----------------------------------------
+    const tableData = {
+      grs80: {
+        label: 'GRS 1980',
+        gt: '980,901.78',
+        gtNote: 'mGal（GRS 1980 基準）',
+        diff: '&minus;184.39',
+        faLand: '&minus;33.83',
+        faMarine: '&minus;184.39',
+        baLand: '&minus;88.45',
+        baMarine: '&minus;150.84'
+      },
+      igf67: {
+        label: 'IGF 1967',
+        gt: '980,900.99',
+        gtNote: 'mGal（IGF 1967 基準）',
+        diff: '&minus;183.60',
+        faLand: '&minus;33.04',
+        faMarine: '&minus;183.60',
+        baLand: '&minus;87.66',
+        baMarine: '&minus;150.05'
+      }
+    };
+
+    const tabGrs80 = document.getElementById('tab-grs80');
+    const tabIgf67 = document.getElementById('tab-igf67');
+
+    function setComparisonTable(std) {
+      const d = tableData[std];
+      const isGrs = std === 'grs80';
+
+      tabGrs80.setAttribute('aria-selected', isGrs);
+      tabIgf67.setAttribute('aria-selected', !isGrs);
+
+      tabGrs80.className = isGrs
+        ? 'px-4 py-1.5 text-xs sm:text-sm font-medium bg-[#111111] text-white transition-colors'
+        : 'px-4 py-1.5 text-xs sm:text-sm font-medium bg-white text-[#111111] hover:bg-[#f8f8f8] transition-colors';
+      tabIgf67.className = !isGrs
+        ? 'px-4 py-1.5 text-xs sm:text-sm font-medium bg-[#111111] text-white transition-colors'
+        : 'px-4 py-1.5 text-xs sm:text-sm font-medium bg-white text-[#111111] hover:bg-[#f8f8f8] transition-colors';
+
+      document.getElementById('tbl-gt-land').innerHTML = d.gt;
+      document.getElementById('tbl-gt-marine').innerHTML = d.gt;
+      document.getElementById('tbl-gt-note').textContent = d.gtNote;
+      document.getElementById('tbl-fa-land').innerHTML = d.faLand;
+      document.getElementById('tbl-fa-marine').innerHTML = d.faMarine;
+      document.getElementById('tbl-ba-land').innerHTML = d.baLand;
+      document.getElementById('tbl-ba-marine').innerHTML = d.baMarine;
+
+      // 同步更新手風琴內的推導數值
+      document.querySelectorAll('.step-label-std').forEach(el => el.textContent = d.label);
+      document.querySelectorAll('.step-gt').forEach(el => el.innerHTML = d.gt);
+      document.querySelectorAll('.step-diff').forEach(el => el.innerHTML = d.diff);
+      document.querySelectorAll('.step-fa-land').forEach(el => el.innerHTML = d.faLand);
+      document.querySelectorAll('.step-fa-marine').forEach(el => el.innerHTML = d.faMarine);
+      document.querySelectorAll('.step-ba-land').forEach(el => el.innerHTML = d.baLand);
+      document.querySelectorAll('.step-ba-marine').forEach(el => el.innerHTML = d.baMarine);
+    }
+
+    tabGrs80.addEventListener('click', () => setComparisonTable('grs80'));
+    tabIgf67.addEventListener('click', () => setComparisonTable('igf67'));
+
+    // -----------------------------------------
+    // 區塊六：互動式重力驗算工具
+    // -----------------------------------------
+    let calcMode = 'land'; // 'land' 或 'marine'
+    let calcStd = 'grs80'; // 'grs80' 或 'igf67'
+
+    const btnLand = document.getElementById('calc-mode-land');
+    const btnMarine = document.getElementById('calc-mode-marine');
+    const btnGrs80 = document.getElementById('calc-std-grs80');
+    const btnIgf67 = document.getElementById('calc-std-igf67');
+    const btnReset = document.getElementById('btn-reset');
+
+    const inpLat = document.getElementById('inp-lat');
+    const inpElev = document.getElementById('inp-elev');
+    const lblElev = document.getElementById('lbl-elev');
+    const inpGobs = document.getElementById('inp-gobs');
+    const inpK = document.getElementById('inp-k');
+    const inpRhor = document.getElementById('inp-rhor');
+    const inpRhow = document.getElementById('inp-rhow');
+
+    // 計算理論重力 (mGal)
+    function computeTheoreticalGravity(latDeg, std) {
+      const phi = (latDeg * Math.PI) / 180;
+      const sinPhi = Math.sin(phi);
+      const sin2 = sinPhi * sinPhi;
+
+      if (std === 'grs80') {
+        // GRS 1980 封閉公式 (單位轉換為 mGal)
+        const ge = 978032.67715;
+        const k = 0.001931851353;
+        const e2 = 0.0066943800229;
+        return ge * (1 + k * sin2) / Math.sqrt(1 - e2 * sin2);
+      } else {
+        // IGF 1967 國際重力公式 (單位: mGal)
+        const sin2Phi = Math.sin(2 * phi);
+        return 978031.846 * (1 + 0.0053024 * sin2 - 0.0000058 * sin2Phi * sin2Phi);
+      }
+    }
+
+    function formatSigned(val) {
+      const fixed = Math.abs(val).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      if (val > 0.0001) return `+${fixed}`;
+      if (val < -0.0001) return `&minus;${fixed}`;
+      return `0.00`;
+    }
+
+    function formatPlain(val) {
+      return val.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+
+    function updateCalculator() {
+      const lat = parseFloat(inpLat.value) || 0;
+      const h = parseFloat(inpElev.value) || 0;
+      const gobs = parseFloat(inpGobs.value) || 0;
+      const k = parseFloat(inpK.value) || 0.04193;
+      const rhor = parseFloat(inpRhor.value) || 2.67;
+      const rhow = parseFloat(inpRhow.value) || 1.03;
+
+      const gt = computeTheoreticalGravity(lat, calcStd);
+      let fac = 0;
+      let bc = 0;
+
+      if (calcMode === 'land') {
+        fac = 0.3086 * h;
+        bc = -k * rhor * h; // 陸地扣除額外岩板引力
+      } else {
+        fac = 0; // 海面高程 h = 0
+        bc = k * (rhor - rhow) * h; // 海洋水換岩補償（加回正值）
+      }
+
+      const fa = (gobs - gt) + fac;
+      const ba = fa + bc;
+
+      document.getElementById('out-badge').textContent =
+        `${calcMode === 'land' ? '陸地' : '海洋'} • ${calcStd === 'grs80' ? 'GRS 1980' : 'IGF 1967'}`;
+      document.getElementById('out-gt').textContent = `${formatPlain(gt)} mGal`;
+      document.getElementById('out-fac').innerHTML = `${formatSigned(fac)} mGal`;
+      document.getElementById('out-bc').innerHTML = `${formatSigned(bc)} mGal`;
+      document.getElementById('out-fa').innerHTML = `${formatSigned(fa)} mGal`;
+      document.getElementById('out-ba').innerHTML =
+        `${formatSigned(ba)} <span class="text-base font-normal text-neutral-300">mGal</span>`;
+    }
+
+    function setCalcButtons() {
+      btnLand.className = calcMode === 'land'
+        ? 'py-2 text-xs font-medium bg-[#111111] text-white transition-colors'
+        : 'py-2 text-xs font-medium bg-white text-[#111111] hover:bg-[#f0f0f0] transition-colors';
+      btnMarine.className = calcMode === 'marine'
+        ? 'py-2 text-xs font-medium bg-[#111111] text-white transition-colors'
+        : 'py-2 text-xs font-medium bg-white text-[#111111] hover:bg-[#f0f0f0] transition-colors';
+
+      btnGrs80.className = calcStd === 'grs80'
+        ? 'py-2 text-xs font-medium bg-[#111111] text-white transition-colors'
+        : 'py-2 text-xs font-medium bg-white text-[#111111] hover:bg-[#f0f0f0] transition-colors';
+      btnIgf67.className = calcStd === 'igf67'
+        ? 'py-2 text-xs font-medium bg-[#111111] text-white transition-colors'
+        : 'py-2 text-xs font-medium bg-white text-[#111111] hover:bg-[#f0f0f0] transition-colors';
+
+      lblElev.textContent = calcMode === 'land' ? '高程 h (m)' : '水深 d (m)';
+    }
+
+    btnLand.addEventListener('click', () => { calcMode = 'land'; setCalcButtons(); updateCalculator(); });
+    btnMarine.addEventListener('click', () => { calcMode = 'marine'; setCalcButtons(); updateCalculator(); });
+    btnGrs80.addEventListener('click', () => { calcStd = 'grs80'; setCalcButtons(); updateCalculator(); });
+    btnIgf67.addEventListener('click', () => { calcStd = 'igf67'; setCalcButtons(); updateCalculator(); });
+
+    [inpLat, inpElev, inpGobs, inpK, inpRhor, inpRhow].forEach(el => {
+      el.addEventListener('input', updateCalculator);
+    });
+
+    btnReset.addEventListener('click', () => {
+      calcMode = 'land';
+      calcStd = 'grs80';
+      inpLat.value = '48.1195';
+      inpElev.value = '487.9';
+      inpGobs.value = '980717.39';
+      inpK.value = '0.04193';
+      inpRhor.value = '2.67';
+      inpRhow.value = '1.03';
+      setCalcButtons();
+      updateCalculator();
+    });
+
+    // 初始化計算結果
+    updateCalculator();
+  </script>
+</body>
+</html>
